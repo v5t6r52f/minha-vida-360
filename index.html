@@ -1,0 +1,547 @@
+
+
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="theme-color" content="#7134AD">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<title>Minha Vida 360°</title>
+
+<style>
+
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Lilita+One&family=Nunito:wght@600;800&display=swap');
+
+*{box-sizing:border-box}
+
+body{margin:0;background:#FFF8DF;color:#38134E;font:600 16px Nunito,Arial,sans-serif}
+
+header{text-align:center;background:#EC3293;padding:24px;border-bottom:4px solid #38134E}
+
+h1{font:900 48px 'Lilita One',Arial;color:#FFF8DF;text-shadow:3px 4px #38134E;margin:20px 0}
+
+h2,h3{font-family:Fredoka,Arial;margin:0 0 12px}
+
+main{max-width:800px;margin:auto;padding:16px 16px 100px}
+
+.panel,.tile{border:2px solid #38134E;border-radius:16px;padding:16px;box-shadow:3px 4px #38134E;margin-bottom:16px;background:#fffdf4;color:#38134E}
+
+.purple{background:#7134AD;color:white}
+
+.inner{background:#FFF8DF;color:#38134E;padding:12px;border-radius:12px;margin:12px 0}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+.tile{text-align:left;margin:0;min-height:105px;font:700 18px Fredoka,Arial}
+
+.tile:nth-child(4n+1){background:#7134AD;color:white}
+
+.tile:nth-child(4n+3){background:#F9A9D6}
+
+.tile:nth-child(4n+4){background:#38134E;color:white}
+
+button,input,select,textarea{font:inherit}
+
+button{cursor:pointer;background:#7134AD;color:white;border:2px solid #38134E;border-radius:10px;padding:10px}
+
+input:not([type=checkbox]),select,textarea{width:100%;padding:10px;margin:5px 0 14px;border:2px solid #38134E;border-radius:10px;background:white;color:#38134E}
+
+nav{position:fixed;bottom:0;width:100%;background:#38134E;display:flex;justify-content:space-around;padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:2}
+
+nav button{border:0;background:none;font-size:12px}
+
+.line{display:flex;gap:8px;align-items:center;padding:12px 0;border-bottom:1px dashed #B99ACB}
+
+.grow{flex:1;overflow-wrap:anywhere}
+
+.done{text-decoration:line-through}
+
+progress{width:100%;accent-color:#EC3293}
+
+.dark{background:#261332;color:#FFF8DF}
+
+.dark .panel:not(.purple){background:#432457;color:#FFF8DF}
+
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+
+.cal button{padding:8px 0}
+
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<small style="background:#38134E;color:white;padding:8px;border-radius:12px">✦ SEU PLANNER DIGITAL ✦</small>
+
+<h1>MINHA VIDA<br><span style="color:#FFD438">★</span> 360° <span style="color:#FFD438">★</span></h1>
+
+<b id="hello" style="background:#38134E;color:white;padding:8px;border-radius:12px"></b>
+
+</header>
+
+<main id="app"></main>
+
+<nav>
+
+<button onclick="go('home')">⌂<br>Início</button>
+
+<button onclick="go('agenda')">▦<br>Agenda</button>
+
+<button onclick="add('tarefas')">＋<br>Novo</button>
+
+<button onclick="go('reports')">★<br>Progresso</button>
+
+<button onclick="go('settings')">⚙<br>Ajustes</button>
+
+</nav>
+
+<script>
+
+const mods=[
+
+['agenda','📅 Minha agenda'],
+
+['tarefas','⚡ Minhas tarefas'],
+
+['financas','💸 Meu dinheiro'],
+
+['metas','🎯 Metas 2027'],
+
+['casa','🏡 Minha casa'],
+
+['trabalho','💼 Minha carreira'],
+
+['estudos','📚 Meus estudos'],
+
+['saude','🌷 Autocuidado'],
+
+['pessoal','💖 Vida pessoal'],
+
+['habitos','✨ Meus hábitos'],
+
+['documentos','📂 Documentos'],
+
+['viagens','✈️ Minhas viagens'],
+
+['desejos','🛍️ Lista de desejos'],
+
+['diario','💌 Meu diário'],
+
+['demandas','📥 Minhas demandas'],
+
+['ano','🌟 Novo ano']
+
+];
+
+let db={
+
+name:'Vitória',dark:false,
+
+items:[
+
+'Definir metas de 2027',
+
+'Organizar a casa',
+
+'Separar roupas e objetos para doação',
+
+'Revisar finanças',
+
+'Cancelar assinaturas desnecessárias',
+
+'Organizar documentos',
+
+'Planejar check-up',
+
+'Organizar arquivos digitais',
+
+'Planejar carreira',
+
+'Definir metas do casal',
+
+'Planejar viagens',
+
+'Estabelecer hábitos'
+
+].map((title,i)=>({id:'s'+i,title,cat:'ano',done:false}))
+
+};
+
+try{
+
+db=JSON.parse(localStorage.getItem('minhavida360-v1'))||db
+
+}catch(e){}
+
+let page='home',cat='tarefas',edit=null,filter='all',chosen='';
+
+let month=new Date().getMonth(),year=new Date().getFullYear();
+
+const app=document.getElementById('app');
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const save=()=>{
+
+try{localStorage.setItem('minhavida360-v1',JSON.stringify(db))}
+
+catch(e){alert('Não foi possível salvar. Faça um backup.')}
+
+};
+
+const today=()=>new Date().toLocaleDateString('sv-SE');
+
+const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+
+const pct=a=>a.length?Math.round(100*a.filter(x=>x.done).length/a.length):0;
+
+function go(p){page=p;filter='all';chosen='';render()}
+
+function add(c,id=null){cat=c;edit=id;page='add';render()}
+
+function toggle(id){
+
+let x=db.items.find(x=>x.id===id);
+
+x.done=!x.done;
+
+if(x.cat==='metas')x.progress=x.done?100:0;
+
+save();render()
+
+}
+
+function del(id){
+
+if(confirm('Excluir registro?')){
+
+db.items=db.items.filter(x=>x.id!==id);
+
+save();render()
+
+}}
+
+function list(a){
+
+return a.length?a.map(x=>`
+
+<div class="line">
+
+${!['financas','diario'].includes(x.cat)?`<input type="checkbox" aria-label="Concluir" onchange="toggle('${esc(x.id)}')" ${x.done?'checked':''}>`:''}
+
+<div class="grow">
+
+<b class="${x.done?'done':''}">${esc(x.title)}</b><br>
+
+<small>${esc(x.date||'Sem prazo')} · ${esc(x.priority||'Normal')}
+
+${x.cat==='financas'?' · '+esc(x.kind)+' '+money(x.amount):''}
+
+${x.cat==='metas'?' · '+Number(x.progress||0)+'%':''}
+
+</small>
+
+<div>${esc(x.notes)}</div>
+
+</div>
+
+<button onclick="add('${esc(x.cat)}','${esc(x.id)}')">✎</button>
+
+<button onclick="del('${esc(x.id)}')">×</button>
+
+</div>`).join(''):'<p>Nada por aqui ainda. ✨</p>'
+
+}
+
+function fin(){
+
+let a=db.items.filter(x=>x.cat==='financas');
+
+let r=a.filter(x=>x.kind==='Receita').reduce((s,x)=>s+Number(x.amount||0),0);
+
+let d=a.filter(x=>x.kind==='Despesa').reduce((s,x)=>s+Number(x.amount||0),0);
+
+return `<div class="panel purple">Saldo registrado<h2>${money(r-d)}</h2>Entradas ${money(r)} · Saídas ${money(d)}</div>`
+
+}
+
+function calendar(){
+
+let h=`<div class="panel"><div class="row"><button onclick="shift(-1)">‹</button>${new Date(year,month,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}<button onclick="shift(1)">›</button></div><div class="cal">`;
+
+h+=['D','S','T','Q','Q','S','S'].map(x=>'<small>'+x+'</small>').join('');
+
+h+='<span></span>'.repeat(new Date(year,month,1).getDay());
+
+for(let i=1;i<=new Date(year,month+1,0).getDate();i++){
+
+let d=year+'-'+String(month+1).padStart(2,'0')+'-'+String(i).padStart(2,'0');
+
+h+=`<button style="${chosen===d?'background:#38134E':''}" onclick="choose('${d}')">${i}${db.items.some(x=>x.date===d)?'★':''}</button>`
+
+}
+
+return h+'</div></div>'
+
+}
+
+function shift(n){
+
+let d=new Date(year,month+n,1);
+
+year=d.getFullYear();month=d.getMonth();chosen='';render()
+
+}
+
+function choose(d){chosen=chosen===d?'':d;render()}
+
+function extras(x={}){
+
+return cat==='financas'?`
+
+<label>Movimentação</label>
+
+<select name="kind"><option>Receita</option><option ${x.kind==='Despesa'?'selected':''}>Despesa</option></select>
+
+<label>Valor (R$)</label>
+
+<input name="amount" type="number" min=".01" step=".01" required value="${esc(x.amount||'')}">
+
+`:cat==='metas'?`
+
+<label>Progresso (%)</label>
+
+<input name="progress" type="number" min="0" max="100" value="${Number(x.progress||0)}">
+
+`:''
+
+}
+
+function render(){
+
+document.body.className=db.dark?'dark':'';
+
+document.getElementById('hello').textContent='Olá, '+db.name+'! 2027 é seu ano!';
+
+let a=db.items.filter(x=>!['financas','diario'].includes(x.cat)),h='';
+
+if(page==='home'){
+
+let due=a.filter(x=>!x.done&&x.date&&x.date<=today());
+
+h=`
+
+<div class="panel purple">
+
+<h3>Seu progresso ★ ${pct(a)}%</h3>
+
+<progress max="100" value="${pct(a)}"></progress>
+
+<p>${a.filter(x=>x.done).length} de ${a.length} atividades concluídas</p>
+
+</div>
+
+<div class="panel purple">
+
+<h3>★ Foco de hoje · ${due.length} pendências</h3>
+
+<div class="inner">
+
+${due.length?list(due):'<b>Nenhuma tarefa pendente para hoje.</b><p>Que tal planejar seu próximo compromisso?</p>'}
+
+</div>
+
+<button style="background:#38134E;width:100%" onclick="add('tarefas')">＋ Registro rápido</button>
+
+</div>
+
+<h2>Minha vida, minhas regras!</h2>
+
+<div class="grid">${mods.map(m=>`<button class="tile" onclick="go('${m[0]}')">${m[1]}</button>`).join('')}</div>`
+
+}else if(page==='add'){
+
+let x=db.items.find(x=>x.id===edit)||{};
+
+h=`
+
+<h2>${edit?'Editar':'Novo'} registro</h2>
+
+<form class="panel" onsubmit="submitEntry(event)">
+
+<label>Área da vida</label>
+
+<select name="cat" onchange="cat=this.value;document.getElementById('extra').innerHTML=extras()">
+
+${mods.map(m=>`<option value="${m[0]}" ${cat===m[0]?'selected':''}>${m[1]}</option>`).join('')}
+
+</select>
+
+<label>Título</label>
+
+<input required name="title" value="${esc(x.title)}">
+
+<label>Data ou prazo</label>
+
+<input type="date" name="date" value="${esc(x.date||chosen)}">
+
+<label>Prioridade</label>
+
+<select name="priority">${['Normal','Alta','Baixa'].map(p=>`<option ${x.priority===p?'selected':''}>${p}</option>`).join('')}</select>
+
+<div id="extra">${extras(x)}</div>
+
+<label>Observações e links</label>
+
+<textarea name="notes" rows="4">${esc(x.notes)}</textarea>
+
+<button style="width:100%">★ Salvar registro</button>
+
+</form>
+
+<button onclick="go(cat)">Cancelar</button>`
+
+}else if(page==='reports'){
+
+h='<h2>Minhas conquistas</h2>'+fin()+mods.filter(m=>!['financas','diario'].includes(m[0])).map(m=>`
+
+<div class="panel">${m[1]} · ${pct(db.items.filter(x=>x.cat===m[0]))}%
+
+<progress max="100" value="${pct(db.items.filter(x=>x.cat===m[0]))}"></progress></div>`).join('')
+
+}else if(page==='settings'){
+
+h=`
+
+<div class="panel"><h2>Ajustes</h2>
+
+<label>Meu nome</label>
+
+<input id="name" value="${esc(db.name)}">
+
+<button onclick="db.name=document.getElementById('name').value;save();render()">Salvar nome</button>
+
+<button onclick="db.dark=!db.dark;save();render()">Alternar tema</button></div>
+
+<div class="panel"><h3>Backup dos meus dados</h3>
+
+<p>Copie e guarde seu backup em um local seguro.</p>
+
+<button onclick="document.getElementById('backup').value=JSON.stringify(db)">Gerar backup</button>
+
+<textarea id="backup" rows="5"></textarea>
+
+<button onclick="restore()">Restaurar</button></div>`
+
+}else{
+
+let m=mods.find(x=>x[0]===page);
+
+let items=db.items.filter(x=>x.cat===page);
+
+if(page==='agenda')items=db.items.filter(x=>x.date&&(chosen?x.date===chosen:x.date.startsWith(year+'-'+String(month+1).padStart(2,'0'))));
+
+if(filter==='pending')items=items.filter(x=>!x.done);
+
+if(filter==='done')items=items.filter(x=>x.done);
+
+h=`
+
+<div class="row"><h2>${m[1]}</h2><button onclick="add('${page}')">＋ Novo</button></div>
+
+${page==='agenda'?calendar():''}
+
+${page==='financas'?fin():''}
+
+${['metas','ano'].includes(page)?`<div class="panel purple"><h3>Rumo aos 100%! ★</h3><progress max="100" value="${pct(db.items.filter(x=>x.cat===page))}"></progress></div>`:''}
+
+<div class="panel">
+
+${!['financas','diario'].includes(page)?`<div class="row">${['all','pending','done'].map((f,i)=>`<button onclick="filter='${f}';render()">${['Todos','Pendentes','Concluídos'][i]}</button>`).join('')}</div>`:''}
+
+${list(items)}</div>`
+
+}
+
+app.innerHTML=h
+
+}
+
+function submitEntry(e){
+
+e.preventDefault();
+
+let f=new FormData(e.target);
+
+let old=db.items.find(x=>x.id===edit);
+
+let x={
+
+id:edit||Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+
+cat,title:f.get('title').trim(),
+
+date:f.get('date'),
+
+priority:f.get('priority'),
+
+notes:f.get('notes'),
+
+kind:f.get('kind'),
+
+amount:Number(f.get('amount')||0),
+
+progress:Number(f.get('progress')||0),
+
+done:old?.done||false
+
+};
+
+if(!x.title)return;
+
+if(cat==='metas')x.done=x.progress===100;
+
+db.items=db.items.filter(i=>i.id!==x.id);
+
+db.items.push(x);
+
+save();go(cat)
+
+}
+
+function restore(){
+
+try{
+
+let d=JSON.parse(document.getElementById('backup').value);
+
+if(!Array.isArray(d.items)||!d.items.every(x=>typeof x.id==='string'&&/^[a-z0-9]+$/i.test(x.id)&&typeof x.title==='string'&&mods.some(m=>m[0]===x.cat)))throw Error();
+
+db={items:d.items,name:String(d.name||'Vitória'),dark:!!d.dark};
+
+save();render()
+
+}catch(e){alert('Backup inválido')}
+
+}
+
+render();
+
+</script>
+
+</body>
+
+</html>
